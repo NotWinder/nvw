@@ -7,10 +7,10 @@ return {
 			{
 				"<leader>ff",
 				function()
-			require("conform").format({
-					lsp_format = "fallback",
-					async = false,
-					timeout_ms = 1000,
+					require("conform").format({
+						lsp_format = "fallback",
+						async = false,
+						timeout_ms = 1000,
 					})
 				end,
 				mode = { "n", "v" },
@@ -21,10 +21,15 @@ return {
 			formatters_by_ft = {
 				go = { "gofmt" },
 				javascript = { "prettier" },
+				javascriptreact = { "prettier" },
 				json = { "prettier" },
 				lua = { "stylua" },
 				nix = { "alejandra" },
 				python = { "ruff_format" },
+				rust = { "rustfmt" },
+				toml = { "taplo" },
+				typescript = { "prettier" },
+				typescriptreact = { "prettier" },
 			},
 			format_on_save = {
 				lsp_format = "fallback",

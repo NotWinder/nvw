@@ -61,7 +61,7 @@ return function(client, bufnr)
 	vim.api.nvim_buf_create_user_command(bufnr, "Format", function(_)
 		local ok, conform = pcall(require, "conform")
 		if ok then
-			conform.format({ bufnr = bufnr, lsp_fallback = true })
+			conform.format({ bufnr = bufnr, lsp_format = "fallback" })
 		else
 			vim.lsp.buf.format()
 		end
@@ -69,7 +69,7 @@ return function(client, bufnr)
 
 	-- Document highlight on cursor hold (if supported)
 	if client.server_capabilities.documentHighlightProvider then
-		local group = vim.api.nvim_create_augroup("lsp_document_highlight", { clear = false })
+		local group = vim.api.nvim_create_augroup("lsp_doc_highlight_" .. bufnr, { clear = true })
 		vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
 			buffer = bufnr,
 			group = group,

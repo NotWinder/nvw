@@ -30,16 +30,16 @@ return {
 		},
 		config = function()
 			require("blink.cmp").setup({
-				keymap = {
-					["<Up>"] = { "select_prev", "fallback" },
-					["<Down>"] = { "select_next", "fallback" },
-					["<C-k>"] = { "select_prev", "fallback_to_mappings" },
-					["<C-j>"] = { "select_next", "fallback_to_mappings" },
-					["<C-space>"] = { "select_and_accept" },
-					["<C-e>"] = { "hide" },
-					["<C-b>"] = { "scroll_documentation_up", "fallback" },
-					["<C-f>"] = { "scroll_documentation_down", "fallback" },
-				},
+			keymap = {
+				["<Up>"] = { "select_prev", "fallback" },
+				["<Down>"] = { "select_next", "fallback" },
+				["<C-p>"] = { "select_prev", "fallback_to_mappings" },
+				["<C-n>"] = { "select_next", "fallback_to_mappings" },
+				["<C-space>"] = { "select_and_accept" },
+				["<C-e>"] = { "hide" },
+				["<C-b>"] = { "scroll_documentation_up", "fallback" },
+				["<C-f>"] = { "scroll_documentation_down", "fallback" },
+			},
 				cmdline = {
 					enabled = true,
 					completion = {
