@@ -1,21 +1,29 @@
 AGENTS - Neovim Configuration Repository Guide
 
 Purpose: Guidance for automated agents working in this Neovim configuration repository.
-Stack: Lua (Neovim config), plugin management via lazy.nvim
-Size: ~900 lines of Lua across 20 files, organized in a modular structure
+Stack: Nix (nixCats builder) + Lua (Neovim config), plugin management via lazy.nvim
+Size: ~900 lines of Lua across 16 files + 3 Nix files
 Version: Neovim 0.12+ (nightly), using modern APIs (vim.lsp.config, vim.lsp.enable)
 
 ═══════════════════════════════════════════════════════════════════════════════
 
 1. BUILD / VALIDATE COMMANDS
 
-  stylua --check lua/          # Check formatting (no .stylua.toml — tabs by convention)
-  stylua lua/                  # Apply formatting
+  # Nix — hermetic build with all system deps
+  nix build .#nvim
+  nix build .#nvim-cc               # Alternative build with codecompanion
 
-  # Headless dry-run
-  nvim --headless -u init.lua -c 'qa!'
+  # Flake checks (evaluates without full build)
+  nix flake check --no-build
 
-  # Test a single module loads without error (replace path as needed)
+  # Lua formatting
+  stylua --check lua/               # Check formatting (tabs by convention)
+  stylua lua/                       # Apply formatting
+
+  # Headless dry-run (inside a Nix shell or with nix)
+  nix develop --command nvim --headless -c 'qa!'
+
+  # Test a single module loads without error
   nvim --headless -u init.lua -c "lua require('lsp.capabilities'); print('ok')" -c 'qa!'
 
   # Run checkhealth
@@ -27,13 +35,46 @@ individual files after changes.
 
 ═══════════════════════════════════════════════════════════════════════════════
 
-2. REPOSITORY STRUCTURE
+2. ARCHITECTURE — Nix/Lua Separation of Concerns
+
+This config uses a hybrid architecture:
+
+  Nix layer (nixCats):
+    Responsible for: building Neovim, LSP server binaries, formatter binaries,
+    runtime tools (ripgrep/fd/node), DAP adapters, treesitter grammar .so files.
+    Configures system-level dependencies only — NO plugins managed in Nix.
+
+  Lua layer (lazy.nvim):
+    Responsible for: all Neovim plugin specs, plugin configuration (setup()),
+    lazy-loading triggers, keymaps, autocommands, LSP server configs.
+    EVERY plugin is managed by lazy.nvim — Mason is not used.
+
+  ┌──────────────────────────────────────────────────┐
+  │  nix build .#nvim                                │
+  │    ┌────────────────┐  ┌──────────────────────┐  │
+  │    │  flake.nix      │  │  nix/                │  │
+  │    │  + flake.lock   │  │  ├─ categoryDefinitions.nix  │
+  │    │                 │  │  └─ packageDefinitions.nix   │
+  │    └────────────────┘  └──────────────────────┘  │
+  │          │ nixCats() injection                    │
+  │          ▼                                        │
+  │    Lua config via lazy.nvim                       │
+  │    init.lua → lua/config/ → lua/plugins/          │
+  └──────────────────────────────────────────────────┘
+
+═══════════════════════════════════════════════════════════════════════════════
+
+3. DIRECTORY STRUCTURE
+
+nix/                       # Nix (nixCats) — system dependencies only
+├── categoryDefinitions.nix  # All LSP server binaries, formatters, runtime tools
+└── packageDefinitions.nix   # Package definitions (nvim, nvim-cc)
 
 lua/
 ├── config/                  # Core Neovim settings
 │   ├── options.lua          # vim.opt settings
 │   └── keymaps.lua          # Global key remaps
-├── lsp/                     # LSP helpers (consumed by lua/plugins/lsp.lua)
+├── lsp/                     # LSP infrastructure (framework-agnostic)
 │   ├── capabilities.lua     # Client capabilities + blink.cmp integration
 │   ├── diagnostics.lua      # Diagnostic signs and display config
 │   ├── on_attach.lua        # LSP keybindings, inlay hints, codelens
@@ -42,11 +83,11 @@ lua/
     ├── ai.lua               # avante.nvim (Copilot AI chat)
     ├── completions.lua      # blink.cmp + LuaSnip
     ├── copilot.lua          # GitHub Copilot suggestions
-    ├── editor.lua           # nvim-surround, undotree
+    ├── editor.lua           # nvim-surround, undotree, markdown-preview
     ├── format.lua           # conform.nvim + format-on-save
     ├── git.lua              # gitsigns.nvim
-    ├── lsp.lua              # Mason installer + all LSP server configs
-    ├── markdown.lua         # markdown-preview.nvim
+    ├── lazygit.lua          # Lazygit floating terminal
+    ├── lsp.lua              # nvim-lspconfig + all LSP server configs
     ├── oil.lua              # File explorer (replaces netrw)
     ├── telescope.lua        # Fuzzy finder + extensions
     ├── theme.lua            # tokyonight, lualine, which-key
@@ -55,32 +96,61 @@ lua/
 
 init.lua                     # Entry point: bootstraps lazy.nvim, loads config + plugins
 lazy-lock.json               # Locked plugin versions
+flake.nix                    # Nix flake entry: nixCats builder
+flake.lock                   # Nix dependency lockfile
 
 ═══════════════════════════════════════════════════════════════════════════════
 
-3. LSP ARCHITECTURE
+4. NIX CATEGORY SYSTEM
+
+nix/categoryDefinitions.nix defines categories of system binaries that are
+added to Neovim's PATH at build time. nix/packageDefinitions.nix selects
+which categories are enabled for each package variant.
+
+Categories:
+  general       → universal-ctags, ripgrep, fd, nodejs
+  lsps.go       → gopls, gccgo, go-tools, gofumpt, golint, gotools
+  lsps.lua      → lua-language-server, stylua
+  lsps.nix      → alejandra, nix-doc, nixd
+  lsps.bash     → bash-language-server
+  lsps.python   → basedpyright, ruff, django-stubs
+  lsps.rust     → rust-analyzer
+  lsps.javascript → typescript-language-server
+  lsps.yaml     → yaml-language-server
+  lsps.zig      → zls
+  lsps.qml      → kdePackages.qtdeclarative (qmlls)
+  dap           → python3Packages.debugpy, delve
+  treesitter    → nvim-treesitter.withAllGrammars (runtimepath only)
+  avante        → gate for avante.nvim plugin (Lua reads nixCats("avante"))
+
+Package variants:
+  nvim (default)   → categories = { general, lsps, dap, treesitter, avante }
+  nvim-cc          → categories = { general, lsps, dap, treesitter, codecompanion }
+
+Adding a new system dependency:
+  1. Add the binary to the appropriate category in nix/categoryDefinitions.nix
+  2. The binary is automatically on PATH when nix build is used
+
+═══════════════════════════════════════════════════════════════════════════════
+
+5. LSP ARCHITECTURE
 
 All LSP server configuration lives in lua/plugins/lsp.lua.
 
-Mason (williamboman/mason.nvim):
-  - Loads eagerly (lazy = false) so its bin dir is on PATH before LSP checks
-  - Auto-installs: lua-language-server, basedpyright, rust-analyzer, ts_ls,
-    bashls, yamlls, zls  →  installed to ~/.local/share/nvim/mason/bin/
-  - NOT installable via Mason (need system toolchains):
-      gopls      requires Go on PATH
-      nixd       requires Nix
-      qmlls      requires Qt SDK
+LSP server binaries are NOT installed by Mason — they are provided by Nix
+(nix/categoryDefinitions.nix). The Lua config checks for bin availability
+on PATH via:
+
+  local function has(bin) return vim.fn.executable(bin) == 1 end
 
 Neovim 0.12+ LSP APIs (do not revert to lspconfig-style setup()):
   vim.lsp.config("server", cfg)    -- configure a server
   vim.lsp.enable("server")         -- enable a server
   vim.lsp.config("*", { ... })     -- global defaults for all servers
 
-Servers are enabled when their binary is present on PATH via:
-  local function has(bin) return vim.fn.executable(bin) == 1 end
-
-Adding a new server: add an `if has("binary-name") then ... end` block in
-lua/plugins/lsp.lua, calling vim.lsp.config() and vim.lsp.enable().
+Adding a new server:
+  1. Add its binary to nix/categoryDefinitions.nix (Nix side)
+  2. Add an `if has("binary-name") then ... end` block in lua/plugins/lsp.lua
 
 Support modules: capabilities.lua (blink.cmp), diagnostics.lua (signs/virtual text),
 on_attach.lua (keymaps/hints/codelens), util.lua (Python venv detection).
@@ -94,7 +164,7 @@ Notification / progress UI (lua/plugins/ui.lua):
 
 ═══════════════════════════════════════════════════════════════════════════════
 
-4. CODING STYLE (LUA)
+6. CODING STYLE (LUA)
 
 Formatting:
   - Indentation: TABS (no .stylua.toml; tabs are the established convention)
@@ -123,7 +193,7 @@ Error handling:
 
 ═══════════════════════════════════════════════════════════════════════════════
 
-5. COMMON PATTERNS AND ANTI-PATTERNS
+7. COMMON PATTERNS AND ANTI-PATTERNS
 
 DO:
   - pcall(function() require("mod").method() end)       safe optional call
@@ -133,6 +203,7 @@ DO:
   - vim.diagnostic.config({ signs = { text = { ... } } })  modern sign API
   - lsp_format = "fallback"  in conform opts            current conform API
   - vim.fn.expand("~")                                  safe home dir expansion
+  - has("binary-name")                                  check system deps provided by Nix
 
 DO NOT:
   - pcall(require("mod").method, arg)       require() evaluates before pcall catches it
@@ -140,11 +211,13 @@ DO NOT:
   - vim.fn.sign_define for diagnostic signs deprecated in Neovim 0.10+
   - lsp_fallback = true    deprecated conform API; use lsp_format = "fallback" instead
   - os.getenv("HOME") without nil check     use vim.fn.expand("~") instead
+  - Mason LSP auto-install                  Nix provides all LSP binaries
+  - nixCats for plugin management           lazy.nvim manages all plugins
   - Commit without being explicitly asked
 
 ═══════════════════════════════════════════════════════════════════════════════
 
-6. KEY MAPPINGS REFERENCE
+8. KEY MAPPINGS REFERENCE
 
 Global (lua/config/keymaps.lua):
   <leader>pv        Open Oil file explorer (vim.cmd.Oil)

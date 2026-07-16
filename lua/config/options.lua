@@ -39,3 +39,8 @@ local cargo_bin = vim.fn.expand("~") .. "/.cargo/bin"
 if vim.fn.isdirectory(cargo_bin) == 1 then
 	vim.env.PATH = cargo_bin .. ":" .. (vim.env.PATH or "")
 end
+-- ~/.nix-profile/bin: Nix user packages (when not running via nixCats wrapper)
+local nix_bin = vim.fn.expand("~") .. "/.nix-profile/bin"
+if vim.fn.isdirectory(nix_bin) == 1 then
+	vim.env.PATH = nix_bin .. ":" .. (vim.env.PATH or "")
+end

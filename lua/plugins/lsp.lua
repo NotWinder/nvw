@@ -1,8 +1,7 @@
 -- LSP Configuration
--- Uses Neovim 0.12+ native vim.lsp.config / vim.lsp.enable APIs
+-- Uses Neovim 0.12+ native vim.lsp.config / vim.lsp.enable APIs.
 -- Servers are enabled based on whether their binary is available on PATH.
--- Mason installs binaries into ~/.local/share/nvim/mason/bin/ and
--- extends PATH at startup so the has() checks below find them automatically.
+-- Binaries are provided by Nix (nix/categoryDefinitions.nix), not Mason.
 
 --- Check if a binary is available on PATH
 local function has(bin)
@@ -10,51 +9,11 @@ local function has(bin)
 end
 
 return {
-	-- ── Mason: LSP server installer ─────────────────────────────────────────
-	{
-		"williamboman/mason.nvim",
-		build = ":MasonUpdate",
-		lazy = false, -- must load early so mason/bin is on PATH before LSP checks
-		config = function()
-			require("mason").setup()
-
-			-- Auto-install servers that match the LSP configs below.
-			-- On first launch Mason installs them in the background;
-			-- LSP will be active from the second launch onward.
-			local registry = require("mason-registry")
-			-- Packages Mason can install without extra system toolchains.
-			-- Includes both LSP servers and standalone formatters/tools.
-			-- gopls  → needs `go` on PATH  (install Go, then Mason can get it)
-			-- nixd   → needs Nix           (not available via Mason at all)
-			-- qmlls  → needs Qt SDK        (not available via Mason at all)
-			local packages = {
-				"lua-language-server", -- lua_ls
-				"basedpyright", -- basedpyright
-				"rust-analyzer", -- rust_analyzer  (pre-built binary)
-				"typescript-language-server", -- ts_ls
-				"bash-language-server", -- bashls
-				"yaml-language-server", -- yamlls
-				"zls", -- zls (Zig)
-				"prettier", -- formatter: js, ts, json, etc.
-			}
-			-- Refresh registry so newly-added packages are recognised
-			registry.refresh(function()
-				for _, name in ipairs(packages) do
-					local ok, pkg = pcall(registry.get_package, name)
-					if ok and not pkg:is_installed() then
-						pkg:install()
-					end
-				end
-			end)
-		end,
-	},
-
 	-- ── LSP servers ──────────────────────────────────────────────────────────
 	{
 		"neovim/nvim-lspconfig",
 		event = { "BufReadPre", "BufNewFile" },
 		dependencies = {
-			"williamboman/mason.nvim", -- ensure mason (and its PATH extension) loads first
 			"j-hui/fidget.nvim", -- LSP progress UI; must be ready before first attach
 			{
 				"folke/lazydev.nvim",
