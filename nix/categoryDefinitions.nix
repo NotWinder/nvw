@@ -23,6 +23,7 @@
     };
     dap = with pkgs; [python3Packages.debugpy delve];
     avante = with pkgs; []; # flag only — no extra binaries needed
+    codecompanion = with pkgs; []; # flag only — for nvim-cc variant
   };
 
   # Only infrastructure that MUST be on Neovim's runtimepath at startup.

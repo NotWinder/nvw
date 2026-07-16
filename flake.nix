@@ -18,7 +18,7 @@
     forEachSystem = utils.eachSystem nixpkgs.lib.platforms.all;
     extra_pkg_config = {allowUnfree = true;};
 
-    dependencyOverlays = [(utils.standardPluginOverlay inputs)];
+    dependencyOverlays = [];
 
     categoryDefinitions = import ./nix/categoryDefinitions.nix;
     packageDefinitions = import ./nix/packageDefinitions.nix {inherit inputs;};
