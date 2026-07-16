@@ -56,7 +56,7 @@ This config uses a hybrid architecture:
   │    │  + flake.lock   │  │  ├─ categoryDefinitions.nix  │
   │    │                 │  │  └─ packageDefinitions.nix   │
   │    └────────────────┘  └──────────────────────┘  │
-  │          │ nixCats() injection                    │
+  │          │ nixCats Lua module injection            │
   │          ▼                                        │
   │    Lua config via lazy.nvim                       │
   │    init.lua → lua/config/ → lua/plugins/          │
@@ -108,8 +108,8 @@ added to Neovim's PATH at build time. nix/packageDefinitions.nix selects
 which categories are enabled for each package variant.
 
 Categories:
-  general       → universal-ctags, ripgrep, fd, nodejs
-  lsps.go       → gopls, gccgo, go-tools, gofumpt, golint, gotools
+  general       → universal-ctags, ripgrep, fd, nodejs, prettier, taplo
+  lsps.go       → go-tools, gofumpt, gopls, gotools
   lsps.lua      → lua-language-server, stylua
   lsps.nix      → alejandra, nix-doc, nixd
   lsps.bash     → bash-language-server
@@ -121,11 +121,15 @@ Categories:
   lsps.qml      → kdePackages.qtdeclarative (qmlls)
   dap           → python3Packages.debugpy, delve
   treesitter    → nvim-treesitter.withAllGrammars (runtimepath only)
-  avante        → gate for avante.nvim plugin (Lua reads nixCats("avante"))
+  avante        → flag only — Lua gates avante.nvim via nixCats.get("avante")
 
 Package variants:
   nvim (default)   → categories = { general, lsps, dap, treesitter, avante }
   nvim-cc          → categories = { general, lsps, dap, treesitter, codecompanion }
+
+Opt-in features (nixCats category flags):
+  avante        → nixCats.get("avante") in lua/plugins/ai.lua
+  codecompanion → nixCats.get("codecompanion") (for nvim-cc variant)
 
 Adding a new system dependency:
   1. Add the binary to the appropriate category in nix/categoryDefinitions.nix
@@ -159,7 +163,7 @@ lazydev.nvim: loaded for ft=lua, provides Neovim API type stubs for lua_ls.
 
 Notification / progress UI (lua/plugins/ui.lua):
   nvim-notify  →  replaces vim.notify; loads with priority=900 (before LSP)
-  fidget.nvim  →  LSP progress spinner; loads with priority=800 as a dep of nvim-lspconfig
+  fidget.nvim  →  LSP progress spinner; loads with priority=800 in ui.lua (not a dep of lsp.lua)
   trouble.nvim →  structured diagnostics panel (<leader>x* keys)
 
 ═══════════════════════════════════════════════════════════════════════════════
@@ -204,6 +208,7 @@ DO:
   - lsp_format = "fallback"  in conform opts            current conform API
   - vim.fn.expand("~")                                  safe home dir expansion
   - has("binary-name")                                  check system deps provided by Nix
+  - nixCats.get("category")                             check opt-in category flag from Nix
 
 DO NOT:
   - pcall(require("mod").method, arg)       require() evaluates before pcall catches it
