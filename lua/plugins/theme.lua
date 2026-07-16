@@ -63,11 +63,6 @@ return {
 		end,
 	},
 	{
-		"j-hui/fidget.nvim",
-		event = "VeryLazy",
-		opts = {},
-	},
-	{
 		"folke/which-key.nvim",
 		event = "VeryLazy",
 		config = function()
@@ -95,6 +90,8 @@ return {
 				{ "<leader>v_", hidden = true },
 				{ "<leader>w", group = "[w]orkspace" },
 				{ "<leader>w_", hidden = true },
+				{ "<leader>x", group = "[x] diagnostics / trouble" },
+				{ "<leader>x_", hidden = true },
 			})
 		end,
 	},

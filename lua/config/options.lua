@@ -32,3 +32,10 @@ vim.opt.colorcolumn = "100"
 vim.g.netrw_browse_split = 0
 vim.g.netrw_banner = 0
 vim.g.netrw_winsize = 25
+
+-- Extend PATH so Neovim can find tools not on the login shell's PATH.
+-- ~/.cargo/bin: rustfmt and other Cargo-installed binaries.
+local cargo_bin = vim.fn.expand("~") .. "/.cargo/bin"
+if vim.fn.isdirectory(cargo_bin) == 1 then
+	vim.env.PATH = cargo_bin .. ":" .. (vim.env.PATH or "")
+end

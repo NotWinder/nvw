@@ -22,11 +22,12 @@ return {
 			-- On first launch Mason installs them in the background;
 			-- LSP will be active from the second launch onward.
 			local registry = require("mason-registry")
-			-- Servers Mason can install without extra system toolchains.
+			-- Packages Mason can install without extra system toolchains.
+			-- Includes both LSP servers and standalone formatters/tools.
 			-- gopls  → needs `go` on PATH  (install Go, then Mason can get it)
 			-- nixd   → needs Nix           (not available via Mason at all)
 			-- qmlls  → needs Qt SDK        (not available via Mason at all)
-			local servers = {
+			local packages = {
 				"lua-language-server", -- lua_ls
 				"basedpyright", -- basedpyright
 				"rust-analyzer", -- rust_analyzer  (pre-built binary)
@@ -34,10 +35,11 @@ return {
 				"bash-language-server", -- bashls
 				"yaml-language-server", -- yamlls
 				"zls", -- zls (Zig)
+				"prettier", -- formatter: js, ts, json, etc.
 			}
 			-- Refresh registry so newly-added packages are recognised
 			registry.refresh(function()
-				for _, name in ipairs(servers) do
+				for _, name in ipairs(packages) do
 					local ok, pkg = pcall(registry.get_package, name)
 					if ok and not pkg:is_installed() then
 						pkg:install()
@@ -53,6 +55,7 @@ return {
 		event = { "BufReadPre", "BufNewFile" },
 		dependencies = {
 			"williamboman/mason.nvim", -- ensure mason (and its PATH extension) loads first
+			"j-hui/fidget.nvim", -- LSP progress UI; must be ready before first attach
 			{
 				"folke/lazydev.nvim",
 				ft = "lua",
@@ -71,12 +74,25 @@ return {
 			-- Global LSP defaults
 			vim.lsp.config("*", {
 				capabilities = capabilities,
-				on_attach = on_attach,
 			})
+
+			-- Named nvim-lspconfig definitions can provide their own on_attach and
+			-- override wildcard defaults, so explicitly compose both callbacks.
+			local function setup_server(name, config)
+				local server_on_attach = vim.lsp.config[name].on_attach
+				config.on_attach = function(client, bufnr)
+					on_attach(client, bufnr)
+					if server_on_attach then
+						server_on_attach(client, bufnr)
+					end
+				end
+				vim.lsp.config(name, config)
+				vim.lsp.enable(name)
+			end
 
 			-- Lua
 			if has("lua-language-server") then
-				vim.lsp.config("lua_ls", {
+				setup_server("lua_ls", {
 					filetypes = { "lua" },
 					settings = {
 						Lua = {
@@ -91,17 +107,16 @@ return {
 						},
 					},
 				})
-				vim.lsp.enable("lua_ls")
 			end
 
 			-- Python
 			if has("basedpyright") then
-				vim.lsp.config("basedpyright", {
+				setup_server("basedpyright", {
 					filetypes = { "python" },
 					before_init = function(_, config)
 						config.settings = config.settings or {}
 						config.settings.python = config.settings.python or {}
-						config.settings.python.pythonPath = util.get_python_path()
+						config.settings.python.pythonPath = util.get_python_path(config.root_dir)
 					end,
 					settings = {
 						basedpyright = {
@@ -119,12 +134,11 @@ return {
 						},
 					},
 				})
-				vim.lsp.enable("basedpyright")
 			end
 
 			-- Go
 			if has("gopls") then
-				vim.lsp.config("gopls", {
+				setup_server("gopls", {
 					filetypes = { "go" },
 					settings = {
 						gopls = {
@@ -134,12 +148,11 @@ return {
 						},
 					},
 				})
-				vim.lsp.enable("gopls")
 			end
 
 			-- Nix
 			if has("nixd") then
-				vim.lsp.config("nixd", {
+				setup_server("nixd", {
 					filetypes = { "nix" },
 					settings = {
 						nixd = {
@@ -155,56 +168,49 @@ return {
 						},
 					},
 				})
-				vim.lsp.enable("nixd")
 			end
 
 			-- Rust
 			if has("rust-analyzer") then
-				vim.lsp.config("rust_analyzer", {
+				setup_server("rust_analyzer", {
 					filetypes = { "rust" },
 				})
-				vim.lsp.enable("rust_analyzer")
 			end
 
 			-- TypeScript / JavaScript
 			if has("typescript-language-server") then
-				vim.lsp.config("ts_ls", {
+				setup_server("ts_ls", {
 					filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
 				})
-				vim.lsp.enable("ts_ls")
 			end
 
 			-- Bash
 			if has("bash-language-server") then
-				vim.lsp.config("bashls", {
+				setup_server("bashls", {
 					filetypes = { "sh", "bash" },
 				})
-				vim.lsp.enable("bashls")
 			end
 
 			-- YAML
 			if has("yaml-language-server") then
-				vim.lsp.config("yamlls", {
+				setup_server("yamlls", {
 					filetypes = { "yaml" },
 				})
-				vim.lsp.enable("yamlls")
 			end
 
 			-- Zig
 			if has("zls") then
-				vim.lsp.config("zls", {
+				setup_server("zls", {
 					filetypes = { "zig" },
 				})
-				vim.lsp.enable("zls")
 			end
 
 			-- QML
 			if has("qmlls") then
-				vim.lsp.config("qmlls", {
+				setup_server("qmlls", {
 					filetypes = { "qml" },
 					cmd = { "qmlls", "-E" },
 				})
-				vim.lsp.enable("qmlls")
 			end
 		end,
 	},

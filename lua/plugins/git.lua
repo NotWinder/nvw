@@ -61,20 +61,10 @@ return {
 						gs.diffthis("~")
 					end, { desc = "git diff against last commit" })
 
-					map(
-						"n",
-						"<leader>gtb",
-						gs.toggle_current_line_blame,
-						{ desc = "toggle git blame line" }
-					)
+					map("n", "<leader>gtb", gs.toggle_current_line_blame, { desc = "toggle git blame line" })
 					map("n", "<leader>gtd", gs.toggle_deleted, { desc = "toggle git show deleted" })
 
-					map(
-						{ "o", "x" },
-						"ih",
-						":<C-U>Gitsigns select_hunk<CR>",
-						{ desc = "select git hunk" }
-					)
+					map({ "o", "x" }, "ih", ":<C-U>Gitsigns select_hunk<CR>", { desc = "select git hunk" })
 				end,
 			})
 			vim.api.nvim_set_hl(0, "GitSignsAdd", { fg = "#04de21" })

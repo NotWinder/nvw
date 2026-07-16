@@ -28,6 +28,44 @@ if ! command -v git &>/dev/null; then
     error "git is required to run this installer. Install it first."
 fi
 
+# Make user-installed tools immediately available to this installer.
+export PATH="${HOME}/.local/bin:${HOME}/.cargo/bin:${PATH}"
+
+# Pin and verify all directly downloaded executables.
+NVIM_VERSION="v0.12.4"
+STYLUA_VERSION="v2.5.2"
+TAPLO_VERSION="0.10.0"
+LAZYGIT_VERSION="v0.63.1"
+RUSTUP_VERSION="1.28.2"
+
+case "$(uname -m)" in
+    x86_64 | amd64)
+        NVIM_ARCH="x86_64"
+        STYLUA_ARCH="x86_64"
+        TAPLO_ARCH="x86_64"
+        LAZYGIT_ARCH="x86_64"
+        RUST_TARGET="x86_64-unknown-linux-gnu"
+        NVIM_SHA256="cdbd8b533b500e272021e1021eafcfe28a77fc4d769465a8f1a48a34002383a7"
+        STYLUA_SHA256="bcb0d855e91f102f28a370e850f8566b3b44b79e6274d806ea5246837c0fd5ab"
+        TAPLO_SHA256="8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156"
+        LAZYGIT_SHA256="8e033bc78c8e192dee9510e951f6c9e154289b7198d22c924ed1d0a951b0dac1"
+        RUSTUP_SHA256="20a06e644b0d9bd2fbdbfd52d42540bdde820ea7df86e92e533c073da0cdd43c"
+        ;;
+    aarch64 | arm64)
+        NVIM_ARCH="arm64"
+        STYLUA_ARCH="aarch64"
+        TAPLO_ARCH="aarch64"
+        LAZYGIT_ARCH="arm64"
+        RUST_TARGET="aarch64-unknown-linux-gnu"
+        NVIM_SHA256="3b819841c975b9c206eff5676b5827921cc09867059452615e2e02d9c0a665af"
+        STYLUA_SHA256="0ef2ebf0b7e5a652b65c4cb96c6d9ffb3981a98547de3c764465bbf54a8d761a"
+        TAPLO_SHA256="033681d01eec8376c3fd38fa3703c79316f5e14bb013d859943b60a07bccdcc3"
+        LAZYGIT_SHA256="555dbc9a8efcf2e33bc24e7fbd9463e9fa375e3c5e23cc270763733c38eeae36"
+        RUSTUP_SHA256="e3853c5a252fca15252d07cb23a1bdd9377a8c6f3efa01531109281ae47f841c"
+        ;;
+    *) error "Unsupported CPU architecture: $(uname -m)" ;;
+esac
+
 # ── Distro detection ──────────────────────────────────────────────────────────
 DISTRO=""
 DISTRO_LIKE=""
@@ -61,8 +99,7 @@ detect_family() {
 FAMILY="$(detect_family)"
 
 if [[ "${FAMILY}" == "unknown" ]]; then
-    warn "Distro '${DISTRO}' not recognised. Attempting Arch-style install."
-    FAMILY="arch"
+    error "Distro '${DISTRO}' is not supported"
 fi
 
 info "Detected distro: ${DISTRO} (family: ${FAMILY})"
@@ -135,7 +172,8 @@ install_debian() {
     install_nvim_debian
 
     # stylua — not in apt; download binary from GitHub releases
-    install_github_binary "JohnnyMorganz/StyLua" "stylua" "stylua-linux-x86_64.zip" "stylua"
+    install_github_binary "JohnnyMorganz/StyLua" "${STYLUA_VERSION}" "stylua" \
+        "stylua-linux-${STYLUA_ARCH}.zip" "stylua" "${STYLUA_SHA256}"
 
     # ruff
     pip3 install --user --quiet ruff 2>/dev/null \
@@ -145,7 +183,8 @@ install_debian() {
     install_lazygit
 
     # taplo
-    install_github_binary "tamasfe/taplo" "taplo" "taplo-full-linux-x86_64.gz" "taplo" "gz"
+    install_github_binary "tamasfe/taplo" "${TAPLO_VERSION}" "taplo" \
+        "taplo-linux-${TAPLO_ARCH}.gz" "taplo" "${TAPLO_SHA256}" "gz"
 }
 
 install_fedora() {
@@ -166,14 +205,16 @@ install_fedora() {
 
     success "Core dnf packages installed"
 
-    install_github_binary "JohnnyMorganz/StyLua" "stylua" "stylua-linux-x86_64.zip" "stylua"
+    install_github_binary "JohnnyMorganz/StyLua" "${STYLUA_VERSION}" "stylua" \
+        "stylua-linux-${STYLUA_ARCH}.zip" "stylua" "${STYLUA_SHA256}"
 
     pip3 install --user --quiet ruff 2>/dev/null \
         || warn "pip3 install ruff failed — install manually: pip3 install --user ruff"
 
     install_lazygit
 
-    install_github_binary "tamasfe/taplo" "taplo" "taplo-full-linux-x86_64.gz" "taplo" "gz"
+    install_github_binary "tamasfe/taplo" "${TAPLO_VERSION}" "taplo" \
+        "taplo-linux-${TAPLO_ARCH}.gz" "taplo" "${TAPLO_SHA256}" "gz"
 }
 
 install_opensuse() {
@@ -192,17 +233,25 @@ install_opensuse() {
 
     success "Core zypper packages installed"
 
-    install_github_binary "JohnnyMorganz/StyLua" "stylua" "stylua-linux-x86_64.zip" "stylua"
+    install_github_binary "JohnnyMorganz/StyLua" "${STYLUA_VERSION}" "stylua" \
+        "stylua-linux-${STYLUA_ARCH}.zip" "stylua" "${STYLUA_SHA256}"
 
     pip3 install --user --quiet ruff 2>/dev/null \
         || warn "pip3 install ruff failed — install manually: pip3 install --user ruff"
 
     install_lazygit
 
-    install_github_binary "tamasfe/taplo" "taplo" "taplo-full-linux-x86_64.gz" "taplo" "gz"
+    install_github_binary "tamasfe/taplo" "${TAPLO_VERSION}" "taplo" \
+        "taplo-linux-${TAPLO_ARCH}.gz" "taplo" "${TAPLO_SHA256}" "gz"
 }
 
 # ── Neovim helpers ────────────────────────────────────────────────────────────
+
+verify_sha256() {
+    local file="$1" expected="$2"
+    printf '%s  %s\n' "${expected}" "${file}" | sha256sum --check --status \
+        || error "Checksum verification failed for ${file}"
+}
 
 # Minimum required Neovim version (major.minor)
 NVIM_MIN_MAJOR=0
@@ -221,10 +270,12 @@ nvim_version_ok() {
 install_nvim_appimage() {
     header "Installing Neovim via AppImage"
     local dest="${HOME}/.local/bin/nvim"
-    local url="https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.appimage"
+    local asset="nvim-linux-${NVIM_ARCH}.appimage"
+    local url="https://github.com/neovim/neovim/releases/download/${NVIM_VERSION}/${asset}"
     mkdir -p "${HOME}/.local/bin"
     info "Downloading Neovim AppImage..."
     curl -fsSL -o "${dest}" "${url}"
+    verify_sha256 "${dest}" "${NVIM_SHA256}"
     chmod +x "${dest}"
     success "Neovim AppImage installed to ${dest}"
     warn "Ensure ~/.local/bin is in your PATH (add to ~/.bashrc or ~/.zshrc):"
@@ -256,9 +307,10 @@ install_nvim_debian() {
 }
 
 # ── Generic GitHub release binary installer ──────────────────────────────────
-# Usage: install_github_binary <owner/repo> <bin-name> <asset-name> <exe-name-in-archive> [gz]
+# Usage: install_github_binary <repo> <version> <bin> <asset> <exe> <sha256> [gz]
 install_github_binary() {
-    local repo="$1" bin_name="$2" asset="$3" exe="$4" fmt="${5:-zip}"
+    local repo="$1" version="$2" bin_name="$3" asset="$4" exe="$5" checksum="$6"
+    local fmt="${7:-zip}"
     local dest="${HOME}/.local/bin/${bin_name}"
 
     if command -v "${bin_name}" &>/dev/null; then
@@ -268,15 +320,17 @@ install_github_binary() {
 
     info "Installing ${bin_name} from GitHub (${repo})..."
     local url
-    url="https://github.com/${repo}/releases/latest/download/${asset}"
+    url="https://github.com/${repo}/releases/download/${version}/${asset}"
     local tmp
     tmp="$(mktemp -d)"
     mkdir -p "${HOME}/.local/bin"
 
+    curl -fsSL -o "${tmp}/${asset}" "${url}"
+    verify_sha256 "${tmp}/${asset}" "${checksum}"
+
     if [[ "${fmt}" == "gz" ]]; then
-        curl -fsSL "${url}" | gunzip -c > "${tmp}/${exe}"
+        gunzip -c "${tmp}/${asset}" > "${tmp}/${exe}"
     else
-        curl -fsSL -o "${tmp}/${asset}" "${url}"
         unzip -q "${tmp}/${asset}" -d "${tmp}"
     fi
 
@@ -298,15 +352,13 @@ install_lazygit() {
     fi
 
     info "Installing lazygit from GitHub releases..."
-    local tmp url tarball version
+    local tmp url tarball
     tmp="$(mktemp -d)"
-    # Get latest version tag
-    version="$(curl -fsSL https://api.github.com/repos/jesseduffield/lazygit/releases/latest \
-        | grep '"tag_name"' | grep -oP 'v[\d.]+')"
-    tarball="lazygit_${version#v}_Linux_x86_64.tar.gz"
-    url="https://github.com/jesseduffield/lazygit/releases/latest/download/${tarball}"
+    tarball="lazygit_${LAZYGIT_VERSION#v}_linux_${LAZYGIT_ARCH}.tar.gz"
+    url="https://github.com/jesseduffield/lazygit/releases/download/${LAZYGIT_VERSION}/${tarball}"
 
     curl -fsSL -o "${tmp}/${tarball}" "${url}"
+    verify_sha256 "${tmp}/${tarball}" "${LAZYGIT_SHA256}"
     tar -xzf "${tmp}/${tarball}" -C "${tmp}"
     mkdir -p "${HOME}/.local/bin"
     install -m 0755 "${tmp}/lazygit" "${HOME}/.local/bin/lazygit"
@@ -323,13 +375,21 @@ install_rustup() {
 
     if command -v rustup &>/dev/null; then
         info "rustup found; ensuring stable toolchain and rustfmt..."
-        rustup component add rustfmt 2>/dev/null || true
+        rustup component add rustfmt
+        command -v rustfmt &>/dev/null || error "rustfmt installation failed"
         return
     fi
 
     info "Installing rustup (needed for rustfmt)..."
-    curl -fsSL https://sh.rustup.rs | sh -s -- -y --no-modify-path \
-        --default-toolchain stable --component rustfmt
+    local tmp rustup_init
+    tmp="$(mktemp -d)"
+    rustup_init="${tmp}/rustup-init"
+    curl -fsSL -o "${rustup_init}" \
+        "https://static.rust-lang.org/rustup/archive/${RUSTUP_VERSION}/${RUST_TARGET}/rustup-init"
+    verify_sha256 "${rustup_init}" "${RUSTUP_SHA256}"
+    chmod +x "${rustup_init}"
+    "${rustup_init}" -y --no-modify-path --default-toolchain stable --component rustfmt
+    rm -rf "${tmp}"
     # shellcheck source=/dev/null
     source "${HOME}/.cargo/env" 2>/dev/null || true
     success "rustup + rustfmt installed"
@@ -344,7 +404,9 @@ NVIM_CONFIG_DIR="${XDG_CONFIG_HOME:-${HOME}/.config}/nvim"
 install_config() {
     header "Installing Neovim config"
 
-    if [[ -d "${NVIM_CONFIG_DIR}" ]]; then
+    mkdir -p "$(dirname "${NVIM_CONFIG_DIR}")"
+
+    if [[ -d "${NVIM_CONFIG_DIR}" || -L "${NVIM_CONFIG_DIR}" ]]; then
         local backup="${NVIM_CONFIG_DIR}.bak.$(date +%s)"
         warn "Existing config found at ${NVIM_CONFIG_DIR}"
         info  "Backing up to ${backup}..."
@@ -393,6 +455,15 @@ main() {
         fedora)  install_fedora  ;;
         opensuse) install_opensuse ;;
     esac
+
+    # Every configuration path below uses Neovim 0.12 APIs.
+    if ! nvim_version_ok; then
+        warn "Installed Neovim is missing or too old; installing the current AppImage"
+        install_nvim_appimage
+    fi
+    if ! nvim_version_ok; then
+        error "Neovim >= ${NVIM_MIN_MAJOR}.${NVIM_MIN_MINOR} is required"
+    fi
 
     # 2. Rustup / rustfmt (cross-distro; needed by conform rustfmt formatter)
     install_rustup

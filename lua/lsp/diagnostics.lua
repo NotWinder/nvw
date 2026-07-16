@@ -6,12 +6,18 @@ function M.setup()
 	-- Configure diagnostic display (signs.text is the Neovim 0.10+ API;
 	-- vim.fn.sign_define for diagnostic signs is deprecated)
 	vim.diagnostic.config({
-		virtual_text = true,
+		-- Show source name when multiple LSP clients send diagnostics for the
+		-- same buffer (e.g. gopls + efm). For single-client buffers this is silent.
+		virtual_text = {
+			source = "if_many",
+			prefix = "●",
+		},
 		underline = true,
 		update_in_insert = false,
 		severity_sort = true,
 		float = {
 			border = "rounded",
+			source = true, -- always show the source in the floating window
 			header = "",
 			prefix = "",
 		},

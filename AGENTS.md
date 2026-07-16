@@ -2,7 +2,7 @@ AGENTS - Neovim Configuration Repository Guide
 
 Purpose: Guidance for automated agents working in this Neovim configuration repository.
 Stack: Lua (Neovim config), plugin management via lazy.nvim
-Size: ~800 lines of Lua across 19 files, organized in a modular structure
+Size: ~900 lines of Lua across 20 files, organized in a modular structure
 Version: Neovim 0.12+ (nightly), using modern APIs (vim.lsp.config, vim.lsp.enable)
 
 ═══════════════════════════════════════════════════════════════════════════════
@@ -49,8 +49,9 @@ lua/
     ├── markdown.lua         # markdown-preview.nvim
     ├── oil.lua              # File explorer (replaces netrw)
     ├── telescope.lua        # Fuzzy finder + extensions
-    ├── theme.lua            # tokyonight, lualine, fidget, which-key
-    └── treesitter.lua       # Syntax highlighting + textobjects
+    ├── theme.lua            # tokyonight, lualine, which-key
+    ├── treesitter.lua       # Syntax highlighting + textobjects
+    └── ui.lua               # nvim-notify, fidget.nvim, trouble.nvim
 
 init.lua                     # Entry point: bootstraps lazy.nvim, loads config + plugins
 lazy-lock.json               # Locked plugin versions
@@ -85,6 +86,11 @@ Support modules: capabilities.lua (blink.cmp), diagnostics.lua (signs/virtual te
 on_attach.lua (keymaps/hints/codelens), util.lua (Python venv detection).
 
 lazydev.nvim: loaded for ft=lua, provides Neovim API type stubs for lua_ls.
+
+Notification / progress UI (lua/plugins/ui.lua):
+  nvim-notify  →  replaces vim.notify; loads with priority=900 (before LSP)
+  fidget.nvim  →  LSP progress spinner; loads with priority=800 as a dep of nvim-lspconfig
+  trouble.nvim →  structured diagnostics panel (<leader>x* keys)
 
 ═══════════════════════════════════════════════════════════════════════════════
 
@@ -132,8 +138,7 @@ DO NOT:
   - pcall(require("mod").method, arg)       require() evaluates before pcall catches it
   - vim.lsp.codelens.refresh()              deprecated, removed in 0.13
   - vim.fn.sign_define for diagnostic signs deprecated in Neovim 0.10+
-  - lsp_format = "fallback" → note: lua/lsp/on_attach.lua:64 still uses the deprecated
-    lsp_fallback = true in the Format user command; fix this when editing that file
+  - lsp_fallback = true    deprecated conform API; use lsp_format = "fallback" instead
   - os.getenv("HOME") without nil check     use vim.fn.expand("~") instead
   - Commit without being explicitly asked
 
@@ -181,3 +186,7 @@ Gitsigns (lua/plugins/git.lua, buffer-local):
   <leader>gb        Blame line             <leader>gp     Preview hunk
   <leader>gd / gD   Diff index / last commit
   <leader>gtb       Toggle blame           <leader>gtd    Toggle deleted
+
+Trouble (lua/plugins/ui.lua, global):
+  <leader>xx        Workspace diagnostics  <leader>xX   Buffer diagnostics
+  <leader>xl        Location list          <leader>xq   Quickfix list

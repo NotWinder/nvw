@@ -24,22 +24,20 @@ return {
 		event = "VeryLazy",
 		dependencies = {
 			"L3MON4D3/LuaSnip",
-			"saghen/blink.compat",
-			"hrsh7th/cmp-cmdline",
 			"xzbdmw/colorful-menu.nvim",
 		},
 		config = function()
 			require("blink.cmp").setup({
-			keymap = {
-				["<Up>"] = { "select_prev", "fallback" },
-				["<Down>"] = { "select_next", "fallback" },
-				["<C-p>"] = { "select_prev", "fallback_to_mappings" },
-				["<C-n>"] = { "select_next", "fallback_to_mappings" },
-				["<C-space>"] = { "select_and_accept" },
-				["<C-e>"] = { "hide" },
-				["<C-b>"] = { "scroll_documentation_up", "fallback" },
-				["<C-f>"] = { "scroll_documentation_down", "fallback" },
-			},
+				keymap = {
+					["<Up>"] = { "select_prev", "fallback" },
+					["<Down>"] = { "select_next", "fallback" },
+					["<C-p>"] = { "select_prev", "fallback_to_mappings" },
+					["<C-n>"] = { "select_next", "fallback_to_mappings" },
+					["<C-space>"] = { "select_and_accept" },
+					["<C-e>"] = { "hide" },
+					["<C-b>"] = { "scroll_documentation_up", "fallback" },
+					["<C-f>"] = { "scroll_documentation_down", "fallback" },
+				},
 				cmdline = {
 					enabled = true,
 					completion = {
@@ -55,7 +53,7 @@ return {
 						end
 						-- Commands
 						if type == ":" or type == "@" then
-							return { "cmdline", "cmp_cmdline" }
+							return { "cmdline" }
 						end
 						return {}
 					end,
@@ -120,14 +118,6 @@ return {
 						},
 						snippets = {
 							score_offset = 40,
-						},
-						cmp_cmdline = {
-							name = "cmp_cmdline",
-							module = "blink.compat.source",
-							score_offset = -100,
-							opts = {
-								cmp_name = "cmdline",
-							},
 						},
 					},
 				},
