@@ -10,7 +10,7 @@
   lspsAndRuntimeDeps = {
     general = with pkgs; [universal-ctags ripgrep fd nodejs_24 prettier taplo];
     lsps = {
-      go = with pkgs; [gccgo go-tools gofumpt golint gopls gotools];
+      go = with pkgs; [go-tools gofumpt gopls gotools];
       lua = with pkgs; [lua-language-server stylua];
       nix = with pkgs; [alejandra nix-doc nixd];
       bash = with pkgs; [bash-language-server];
