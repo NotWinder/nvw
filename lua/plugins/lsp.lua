@@ -14,7 +14,6 @@ return {
 		"neovim/nvim-lspconfig",
 		event = { "BufReadPre", "BufNewFile" },
 		dependencies = {
-			"j-hui/fidget.nvim", -- LSP progress UI; must be ready before first attach
 			{
 				"folke/lazydev.nvim",
 				ft = "lua",

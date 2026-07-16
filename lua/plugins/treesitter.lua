@@ -6,7 +6,7 @@
 return {
 	{
 		"nvim-treesitter/nvim-treesitter",
-		lazy = false, -- plugin explicitly does not support lazy-loading
+		event = "VeryLazy",
 		build = ":TSUpdate",
 		dependencies = {
 			"nvim-treesitter/nvim-treesitter-textobjects",
