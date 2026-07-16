@@ -22,6 +22,7 @@
       zig = with pkgs; [zls];
     };
     dap = with pkgs; [python3Packages.debugpy delve];
+    avante = with pkgs; []; # flag only — no extra binaries needed
   };
 
   # Only infrastructure that MUST be on Neovim's runtimepath at startup.

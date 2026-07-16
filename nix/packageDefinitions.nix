@@ -12,6 +12,7 @@
       lsps = true;
       treesitter = true;
       dap = true;
+      avante = true;
     };
     extra = {
       nixdExtras = {nixpkgs = ''import ${pkgs.path} {}'';};
