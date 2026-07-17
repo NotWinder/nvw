@@ -7,32 +7,11 @@ return {
 	{
 		"nvim-treesitter/nvim-treesitter",
 		event = "VeryLazy",
-		build = ":TSUpdate",
 		dependencies = {
 			"nvim-treesitter/nvim-treesitter-textobjects",
 		},
 		config = function()
-			-- Install parsers (async; no-op if already installed)
-			require("nvim-treesitter").install({
-				"bash",
-				"c",
-				"css",
-				"go",
-				"html",
-				"javascript",
-				"json",
-				"lua",
-				"markdown",
-				"markdown_inline",
-				"nix",
-				"python",
-				"rust",
-				"typescript",
-				"vim",
-				"vimdoc",
-				"yaml",
-				"zig",
-			})
+			-- Parsers are provided by Nix (nvim-treesitter.withAllGrammars).
 
 			-- Enable treesitter highlighting for every buffer whose filetype has a parser.
 			-- vim.treesitter.start() without a lang arg auto-detects from filetype.
