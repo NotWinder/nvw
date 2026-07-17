@@ -2,11 +2,6 @@ return {
 	{
 		"stevearc/oil.nvim",
 		dependencies = { "nvim-tree/nvim-web-devicons" },
-		cmd = { "Oil" },
-		keys = {
-			{ "-", desc = "Open Parent Directory" },
-			{ "<leader>-", desc = "Open nvim root directory" },
-		},
 		init = function()
 			vim.g.loaded_netrwPlugin = 1
 		end,
