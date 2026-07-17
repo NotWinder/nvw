@@ -35,4 +35,5 @@ require("lazy").setup({
 	checker = {
 		enabled = false,
 	},
+	lockfile = vim.fn.stdpath("config") .. "/lazy-lock.json",
 })
