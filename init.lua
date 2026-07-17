@@ -2,6 +2,14 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 
+-- Neovim 0.13 resets the runtimepath after VIMINIT, removing the
+-- nixCats configDir. Add it to package.path so module resolution
+-- works for lazy-loaded plugins (lsp.capabilities, etc.).
+if nixCats and nixCats.configDir then
+	local lua_dir = nixCats.configDir .. "/lua"
+	package.path = lua_dir .. "/?.lua;" .. lua_dir .. "/?/init.lua;" .. package.path
+end
+
 -- Bootstrap lazy.nvim
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not (vim.uv or vim.loop).fs_stat(lazypath) then
